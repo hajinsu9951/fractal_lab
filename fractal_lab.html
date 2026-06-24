@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>프렉탈 탐구실 — 멩거 스펀지의 겉넓이와 부피</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/jetbrains-mono@1.0.6/css/jetbrains-mono.min.css">
+<style>
+  :root{
+    --bg:#0E1217; --bg2:#11161D; --panel:#161D26; --panel2:#1B232E;
+    --line:rgba(255,255,255,.07); --line2:rgba(255,255,255,.12);
+    --ink:#E9EEF4; --muted:#93A1B0; --faint:#5E6B7A;
+    --surf:#FC6736; --surf2:#FF8A5C; --vol:#2FD3B8; --gold:#F2C14E; --blue:#5AA9F0;
+    --mono:'JetBrains Mono',ui-monospace,monospace;
+    --sans:'Pretendard','Malgun Gothic',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;
+    background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:34px 34px;background-position:center top;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+  .eyebrow{font-family:var(--mono);font-size:12.5px;letter-spacing:.32em;text-transform:uppercase;color:var(--surf);font-weight:600}
+  .mono{font-family:var(--mono)}
+  sub,sup{font-family:var(--mono);font-size:.66em}
+
+  /* hero */
+  header{padding:64px 0 30px;position:relative}
+  .tag{display:inline-flex;gap:9px;align-items:center;font-family:var(--mono);font-size:12px;color:var(--muted);
+    border:1px solid var(--line2);border-radius:100px;padding:6px 14px;margin-bottom:24px}
+  .tag .dot{width:7px;height:7px;border-radius:50%;background:var(--surf);box-shadow:0 0 12px var(--surf)}
+  h1{font-size:clamp(30px,5.4vw,58px);line-height:1.05;font-weight:800;letter-spacing:-.02em;margin-bottom:18px}
+  h1 .o{color:var(--surf)} h1 .t{color:var(--vol)}
+  .dq{font-size:clamp(16px,2.1vw,21px);color:var(--ink);max-width:760px;font-weight:500;
+    border-left:3px solid var(--surf);padding:6px 0 6px 18px;background:linear-gradient(90deg,rgba(252,103,54,.07),transparent);margin-bottom:10px}
+  .dq b{color:var(--gold)}
+  .sub{color:var(--muted);font-size:15px;margin-top:14px;max-width:680px}
+
+  section{padding:46px 0;border-top:1px solid var(--line)}
+  .sec-h{display:flex;align-items:baseline;gap:14px;margin-bottom:8px}
+  .sec-n{font-family:var(--mono);color:var(--surf);font-size:14px;font-weight:700}
+  h2{font-size:clamp(22px,3vw,30px);font-weight:750;letter-spacing:-.01em}
+  .lead{color:var(--muted);font-size:15.5px;max-width:740px;margin:10px 0 26px}
+
+  /* lab layout */
+  .lab{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:22px;align-items:start}
+  @media(max-width:860px){.lab{grid-template-columns:1fr}}
+  .stage{background:radial-gradient(120% 120% at 50% 0%,#19222D,#10151B);border:1px solid var(--line2);
+    border-radius:18px;padding:20px;position:relative;overflow:hidden}
+  .stage::before{content:"FRACTAL VIEWPORT";position:absolute;top:13px;left:18px;font-family:var(--mono);
+    font-size:10.5px;letter-spacing:.25em;color:var(--faint)}
+  #carpet{display:block;width:100%;max-width:430px;margin:26px auto 8px;aspect-ratio:1;
+    image-rendering:pixelated;border-radius:6px}
+  .stage-cap{text-align:center;font-family:var(--mono);font-size:12.5px;color:var(--muted);margin-top:4px}
+  .stage-cap b{color:var(--surf2)}
+
+  .control{background:var(--panel);border:1px solid var(--line2);border-radius:18px;padding:22px}
+  .control h3{font-size:14px;font-family:var(--mono);letter-spacing:.06em;color:var(--muted);font-weight:600;margin-bottom:6px}
+  .lvl{font-family:var(--mono);font-size:52px;font-weight:800;color:var(--ink);line-height:1;margin:4px 0 2px}
+  .lvl span{color:var(--surf);font-size:22px;vertical-align:super}
+  input[type=range]{-webkit-appearance:none;width:100%;height:6px;border-radius:6px;margin:18px 0 6px;
+    background:linear-gradient(90deg,var(--surf),var(--gold));outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;
+    background:#fff;border:4px solid var(--surf);cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.5)}
+  input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:4px solid var(--surf);cursor:pointer}
+  .ticks{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--faint)}
+
+  .reads{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:20px}
+  .read{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:13px 14px}
+  .read .k{font-family:var(--mono);font-size:11.5px;color:var(--muted);letter-spacing:.04em}
+  .read .v{font-family:var(--mono);font-size:21px;font-weight:700;margin-top:3px;word-break:break-all}
+  .read.s .v{color:var(--surf)} .read.v2 .v{color:var(--vol)}
+  .read.full{grid-column:1/3}
+
+  /* race meters */
+  .race{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  @media(max-width:520px){.race{grid-template-columns:1fr}}
+  .meter{background:var(--panel);border:1px solid var(--line2);border-radius:16px;padding:18px}
+  .meter .lab2{display:flex;justify-content:space-between;align-items:baseline}
+  .meter .name{font-weight:700;font-size:15px}
+  .meter .goal{font-family:var(--mono);font-size:13px;color:var(--muted)}
+  .meter .big{font-family:var(--mono);font-size:30px;font-weight:800;margin:8px 0 12px}
+  .bar{height:10px;border-radius:6px;background:#0d1217;overflow:hidden;border:1px solid var(--line)}
+  .bar i{display:block;height:100%;border-radius:6px;transition:width .35s cubic-bezier(.2,.8,.2,1)}
+  .meter.s .big{color:var(--surf)} .meter.s .bar i{background:linear-gradient(90deg,var(--surf),var(--gold))}
+  .meter.v .big{color:var(--vol)} .meter.v .bar i{background:linear-gradient(90deg,#0d6e5f,var(--vol))}
+  .meter .hint{font-family:var(--mono);font-size:11.5px;color:var(--faint);margin-top:9px}
+
+  /* chart */
+  .chartwrap{background:var(--panel);border:1px solid var(--line2);border-radius:18px;padding:20px 20px 8px;margin-top:22px}
+  #chart{width:100%;height:300px;display:block}
+  .legend{display:flex;gap:20px;justify-content:center;font-family:var(--mono);font-size:12.5px;color:var(--muted);padding:6px 0 4px}
+  .legend i{display:inline-block;width:13px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+
+  /* steps */
+  .steps{display:grid;gap:12px;counter-reset:st}
+  .step{background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:0;overflow:hidden}
+  .step summary{list-style:none;cursor:pointer;padding:16px 18px;display:flex;align-items:center;gap:14px}
+  .step summary::-webkit-details-marker{display:none}
+  .step .num{font-family:var(--mono);font-weight:800;color:var(--surf);font-size:15px;
+    border:1.5px solid var(--surf);border-radius:8px;width:32px;height:32px;display:grid;place-items:center;flex:none}
+  .step .stt{font-weight:650;font-size:16px}
+  .step .chev{margin-left:auto;color:var(--faint);font-family:var(--mono);transition:transform .2s}
+  .step[open] .chev{transform:rotate(90deg);color:var(--surf)}
+  .step .body{padding:0 18px 18px 64px;color:var(--muted);font-size:15px}
+  .eq{font-family:var(--mono);background:#0d1218;border:1px solid var(--line);border-radius:10px;
+    padding:11px 14px;color:var(--ink);margin:9px 0;font-size:15px;overflow-x:auto}
+  .eq .hl{color:var(--gold)} .eq .so{color:var(--surf)} .eq .vo{color:var(--vol)}
+
+  /* quiz */
+  .quiz{display:grid;gap:14px}
+  .q{background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:18px}
+  .q .qt{font-weight:650;margin-bottom:13px}
+  .opts{display:grid;gap:9px}
+  .opt{text-align:left;background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+    border-radius:10px;padding:11px 14px;font-size:14.5px;font-family:inherit;cursor:pointer;transition:.15s}
+  .opt:hover{border-color:var(--line2);background:#212b37}
+  .opt.ok{border-color:var(--vol);background:rgba(47,211,184,.12);color:#bff5ea}
+  .opt.no{border-color:#c0493a;background:rgba(192,73,58,.12);color:#f3b9b1}
+  .fb{font-family:var(--mono);font-size:13px;margin-top:11px;color:var(--muted);display:none}
+  .fb.show{display:block}
+
+  footer{padding:40px 0 70px;border-top:1px solid var(--line);color:var(--faint);font-size:13px}
+  .badge{font-family:var(--mono);color:var(--surf)}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="tag"><span class="dot"></span> AI 수학 × 3D 모델링 · 프렉탈 탐구실</div>
+    <h1>겉넓이는 <span class="o">무한대(∞)</span>로,<br>부피는 <span class="t">0</span>으로.</h1>
+    <p class="dq">“부피는 거의 늘리지 않으면서 <b>겉넓이를 극적으로 키우는 입체</b>를 어떻게 설계하고,<br>그 변화를 <b>점화식</b>으로 어떻게 증명할 수 있을까?”</p>
+    <p class="sub">멩거 스펀지는 큐브를 3×3×3으로 나눠 20칸만 남기는 규칙을 무한히 반복한다. 슬라이더를 움직여 두 수가 서로 반대로 달려가는 모습을 직접 확인해 보자.</p>
+  </header>
+
+  <!-- LAB -->
+  <section style="border-top:none;padding-top:8px">
+    <div class="sec-h"><span class="sec-n">01</span><h2>직접 조작하기</h2></div>
+    <p class="lead">반복 단계 <span class="mono">n</span>을 바꾸면 단면(시에르핀스키 카펫)과 모든 값이 실시간으로 갱신된다.</p>
+    <div class="lab">
+      <div class="stage">
+        <canvas id="carpet" width="430" height="430"></canvas>
+        <div class="stage-cap">멩거 스펀지의 한 면 — <b id="capN">1</b>개의 채워진 칸</div>
+      </div>
+      <div class="control">
+        <h3>반복 단계 (LEVEL)</h3>
+        <div class="lvl">n = <span id="lvlV">0</span></div>
+        <input id="lvl" type="range" min="0" max="5" step="1" value="0">
+        <div class="ticks"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+        <div class="reads">
+          <div class="read"><div class="k">큐브 수 Nₙ = 20ⁿ</div><div class="v" id="rN">1</div></div>
+          <div class="read"><div class="k">한 변 aₙ = 1/3ⁿ</div><div class="v" id="rA">1</div></div>
+          <div class="read s"><div class="k">겉넓이 Sₙ (a=1)</div><div class="v" id="rS">6.00</div></div>
+          <div class="read v2"><div class="k">부피 Vₙ (a=1)</div><div class="v" id="rV">1.000</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- race meters -->
+    <div class="race">
+      <div class="meter s">
+        <div class="lab2"><span class="name">겉넓이</span><span class="goal">목표 → ∞</span></div>
+        <div class="big" id="mS">6.00</div>
+        <div class="bar"><i id="barS" style="width:4%"></i></div>
+        <div class="hint" id="hintS">공비 20/9 ≈ 2.22 &gt; 1 → 단계마다 커진다</div>
+      </div>
+      <div class="meter v">
+        <div class="lab2"><span class="name">부피</span><span class="goal">목표 → 0</span></div>
+        <div class="big" id="mV">1.000</div>
+        <div class="bar"><i id="barV" style="width:100%"></i></div>
+        <div class="hint" id="hintV">공비 20/27 ≈ 0.74 &lt; 1 → 단계마다 작아진다</div>
+      </div>
+    </div>
+
+    <!-- chart -->
+    <div class="chartwrap">
+      <canvas id="chart"></canvas>
+      <div class="legend"><span><i style="background:#FC6736"></i>겉넓이 Sₙ</span><span><i style="background:#2FD3B8"></i>부피 Vₙ</span></div>
+    </div>
+  </section>
+
+  <!-- DERIVATION -->
+  <section>
+    <div class="sec-h"><span class="sec-n">02</span><h2>점화식으로 증명하기</h2></div>
+    <p class="lead">한 단계 변화의 두 규칙만 알면 모든 식이 따라 나온다 — <b style="color:var(--gold)">큐브 수 ×20</b>, <b style="color:var(--gold)">길이 ×1/3</b>.</p>
+    <div class="steps">
+      <details class="step" open>
+        <summary><span class="num">1</span><span class="stt">규칙 — 왜 20칸인가</span><span class="chev">▸</span></summary>
+        <div class="body">3×3×3 = 27칸에서 여섯 면의 중앙 6칸과 정중앙 1칸, 모두 7칸을 제거한다. 아래층 8 + 가운데층 4 + 위층 8 = 20칸이 남는다.
+          <div class="eq">Nₙ = <span class="so">20</span>·Nₙ₋₁ = <span class="so">20ⁿ</span> &nbsp;&nbsp;|&nbsp;&nbsp; aₙ = (1/3)·aₙ₋₁ = 1/3ⁿ</div>
+        </div>
+      </details>
+      <details class="step">
+        <summary><span class="num">2</span><span class="stt">겉넓이 — 발산하는 이유</span><span class="chev">▸</span></summary>
+        <div class="body">작은 큐브 한 칸의 겉넓이는 6·(a/3)² = 6a²/9. 이런 큐브가 20개이므로,
+          <div class="eq">Sₙ = 20 × 6a²/9 = <span class="so">(20/9)</span>·Sₙ₋₁ = 6a²<span class="so">(20/9)ⁿ</span></div>
+          공비 20/9 ≈ <span class="mono">2.22</span> 는 1보다 크다 → 한없이 커져 <b style="color:var(--surf)">∞ 로 발산</b>한다.
+        </div>
+      </details>
+      <details class="step">
+        <summary><span class="num">3</span><span class="stt">부피 — 수렴하는 이유</span><span class="chev">▸</span></summary>
+        <div class="body">작은 큐브 한 칸의 부피는 (a/3)³ = a³/27. 이런 큐브가 20개이므로,
+          <div class="eq">Vₙ = 20 × a³/27 = <span class="vo">(20/27)</span>·Vₙ₋₁ = a³<span class="vo">(20/27)ⁿ</span></div>
+          공비 20/27 ≈ <span class="mono">0.74</span> 는 0과 1 사이다 → 점점 작아져 <b style="color:var(--vol)">0 으로 수렴</b>한다.
+        </div>
+      </details>
+      <details class="step">
+        <summary><span class="num">4</span><span class="stt">프렉탈 차원 — 2도 3도 아닌</span><span class="chev">▸</span></summary>
+        <div class="body">조각 수 = (확대배율)<sup>D</sup> 에서 20 = 3<sup>D</sup> 이므로,
+          <div class="eq">D = log 20 / log 3 ≈ <span class="hl">2.73</span> &nbsp; (2 &lt; D &lt; 3)</div>
+          면(2)보다 복잡해 표면이 무한히 늘지만, 부피(3)를 다 채우지 못해 0이 된다. 그 ‘사이’가 소수 차원으로 나타난다.
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- QUIZ -->
+  <section>
+    <div class="sec-h"><span class="sec-n">03</span><h2>스스로 확인하기</h2></div>
+    <p class="lead">개념을 점검해 보자. 보기를 누르면 바로 채점된다.</p>
+    <div class="quiz" id="quiz"></div>
+  </section>
+
+  <footer>
+    <div class="badge">© copyright by hajinsu</div>
+    멩거 스펀지 · 등비수열의 수렴과 발산 · Gold Standard PBL · 모든 값은 a = 1 기준. &nbsp;|&nbsp; 같은 도형에서 겉넓이는 ∞, 부피는 0.
+  </footer>
+</div>
+
+<script>
+(function(){
+  const pow=(b,e)=>Math.pow(b,e);
+  const fmt=(x)=> x>=1000? Math.round(x).toLocaleString() : x>=100? x.toFixed(1) : x.toFixed(2);
+  const els={lvl:document.getElementById('lvl'),lvlV:document.getElementById('lvlV'),
+    rN:document.getElementById('rN'),rA:document.getElementById('rA'),rS:document.getElementById('rS'),rV:document.getElementById('rV'),
+    mS:document.getElementById('mS'),mV:document.getElementById('mV'),barS:document.getElementById('barS'),barV:document.getElementById('barV'),
+    capN:document.getElementById('capN')};
+  const NMAX=5;
+  const Sat=n=>6*pow(20/9,n), Vat=n=>pow(20/27,n);
+  const Smax=Sat(NMAX);
+
+  // ---- carpet (Sierpinski) ----
+  const cv=document.getElementById('carpet'), cx=cv.getContext('2d');
+  function filled(i,j,base){ // is cell (i,j) part of carpet at given depth (uses base-3 digits)
+    while(base>0){ if(i%3===1 && j%3===1) return false; i=Math.floor(i/3); j=Math.floor(j/3); base--; }
+    return true;
+  }
+  function drawCarpet(n){
+    const N=pow(3,n), size=cv.width, cell=size/N;
+    cx.clearRect(0,0,size,size);
+    // bg
+    cx.fillStyle='#0d1218'; cx.fillRect(0,0,size,size);
+    const grad=cx.createLinearGradient(0,0,size,size);
+    grad.addColorStop(0,'#FC6736'); grad.addColorStop(1,'#F2994A');
+    cx.fillStyle=grad;
+    for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+      if(filled(i,j,n)){ cx.fillRect(j*cell,i*cell,Math.ceil(cell),Math.ceil(cell)); }
+    }
+    // subtle grid for low n
+    if(n<=3){ cx.strokeStyle='rgba(13,18,24,.55)'; cx.lineWidth=Math.max(.5,cell*0.04);
+      for(let k=0;k<=N;k++){cx.beginPath();cx.moveTo(k*cell,0);cx.lineTo(k*cell,size);cx.stroke();
+        cx.beginPath();cx.moveTo(0,k*cell);cx.lineTo(size,k*cell);cx.stroke();} }
+  }
+
+  // ---- chart ----
+  const ch=document.getElementById('chart'), ctx=ch.getContext('2d');
+  function sizeChart(){const r=ch.getBoundingClientRect();ch.width=r.width*devicePixelRatio;ch.height=r.height*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);}
+  function drawChart(cur){
+    const W=ch.getBoundingClientRect().width,H=ch.getBoundingClientRect().height;
+    ctx.clearRect(0,0,W,H);
+    const padL=46,padR=46,padT=18,padB=30, w=W-padL-padR, h=H-padT-padB;
+    const x=n=> padL + (n/NMAX)*w;
+    const yS=v=> padT + h - (v/Smax)*h;          // left scale (surface)
+    const yV=v=> padT + h - v*h;                  // right scale (volume 0..1)
+    // grid
+    ctx.strokeStyle='rgba(255,255,255,.06)';ctx.lineWidth=1;ctx.font='11px JetBrains Mono, monospace';
+    for(let g=0;g<=4;g++){const yy=padT+h-(g/4)*h;ctx.beginPath();ctx.moveTo(padL,yy);ctx.lineTo(padL+w,yy);ctx.stroke();}
+    ctx.fillStyle='#5E6B7A';ctx.textAlign='center';
+    for(let n=0;n<=NMAX;n++){ctx.fillText(n,x(n),padT+h+18);}
+    ctx.fillStyle='#FC6736';ctx.textAlign='right';ctx.fillText(Math.round(Smax)+'',padL-8,padT+8);ctx.fillText('0',padL-8,padT+h+3);
+    ctx.fillStyle='#2FD3B8';ctx.textAlign='left';ctx.fillText('1.0',padL+w+8,padT+8);ctx.fillText('0',padL+w+8,padT+h+3);
+    // lines (full faint, then up-to-cur solid)
+    function line(fn,yfn,color,faint){ctx.strokeStyle=color;ctx.globalAlpha=faint?.28:1;ctx.lineWidth=faint?1.5:2.6;ctx.beginPath();
+      for(let n=0;n<=(faint?NMAX:cur);n++){const px=x(n),py=yfn(fn(n));n===0?ctx.moveTo(px,py):ctx.lineTo(px,py);}ctx.stroke();ctx.globalAlpha=1;}
+    line(Sat,yS,'#FC6736',true); line(Vat,yV,'#2FD3B8',true);
+    line(Sat,yS,'#FC6736',false); line(Vat,yV,'#2FD3B8',false);
+    // points at cur
+    function dot(fn,yfn,color){const px=x(cur),py=yfn(fn(cur));ctx.fillStyle=color;ctx.beginPath();ctx.arc(px,py,5.5,0,7);ctx.fill();
+      ctx.fillStyle='#0E1217';ctx.beginPath();ctx.arc(px,py,2,0,7);ctx.fill();}
+    dot(Sat,yS,'#FC6736'); dot(Vat,yV,'#2FD3B8');
+  }
+
+  function render(n){
+    const N=pow(20,n), a=1/pow(3,n), S=Sat(n), V=Vat(n);
+    els.lvlV.textContent=n;
+    els.rN.textContent=N.toLocaleString();
+    els.rA.textContent= n===0?'1':('1/'+pow(3,n).toLocaleString());
+    els.rS.textContent=fmt(S); els.rV.textContent=V.toFixed(3);
+    els.mS.textContent=fmt(S); els.mV.textContent=V.toFixed(3);
+    els.barS.style.width=Math.max(4,(S/Smax*100))+'%';
+    els.barV.style.width=(V*100)+'%';
+    els.capN.textContent=pow(8,n).toLocaleString(); // filled cells on one face = 8^n
+    drawCarpet(n); drawChart(n);
+  }
+  els.lvl.addEventListener('input',e=>render(+e.target.value));
+  window.addEventListener('resize',()=>{sizeChart();render(+els.lvl.value);});
+  sizeChart(); render(0);
+
+  // ---- quiz ----
+  const QS=[
+    {q:'반복 단계가 한 번 진행될 때, 남는 작은 큐브의 개수는 몇 배가 되는가?',
+     o:['9배','20배','27배','3배'],a:1,f:'27칸 중 7칸을 제거해 20칸이 남으므로 개수는 매 단계 20배(Nₙ=20·Nₙ₋₁)가 된다.'},
+    {q:'겉넓이 Sₙ이 무한대로 발산하는 근본 이유는?',
+     o:['공비 20/9 가 1보다 크기 때문','공비가 0과 1 사이라서','부피가 0이 되므로','큐브가 작아지므로'],a:0,
+     f:'등비수열은 공비의 절댓값이 1보다 크면 발산한다. 20/9 ≈ 2.22 > 1.'},
+    {q:'부피 Vₙ이 0으로 수렴하는 이유로 옳은 것은?',
+     o:['공비 20/27 이 0과 1 사이라서','공비가 1보다 커서','겉넓이가 무한이라서','한 변이 1/3 이라서'],a:0,
+     f:'공비 20/27 ≈ 0.74 는 0<r<1 이므로 (20/27)ⁿ → 0, 즉 부피는 0으로 수렴한다.'},
+    {q:'멩거 스펀지의 차원 D = log20/log3 ≈ 2.73 의 의미로 가장 적절한 것은?',
+     o:['면(2)과 부피(3) 사이의 복잡도','정확히 3차원 입체','평면 도형이라는 뜻','오류로 생긴 값'],a:0,
+     f:'표면은 무한히 늘지만 부피는 못 채우므로, 정수가 아닌 2와 3 사이의 차원으로 나타난다.'}
+  ];
+  const qc=document.getElementById('quiz');
+  QS.forEach((item,qi)=>{
+    const d=document.createElement('div');d.className='q';
+    d.innerHTML='<div class="qt">'+(qi+1)+'. '+item.q+'</div>';
+    const ob=document.createElement('div');ob.className='opts';
+    const fb=document.createElement('div');fb.className='fb';
+    item.o.forEach((t,oi)=>{
+      const b=document.createElement('button');b.className='opt';b.textContent=t;
+      b.onclick=()=>{ if(d.dataset.done)return; d.dataset.done='1';
+        if(oi===item.a){b.classList.add('ok');} else{b.classList.add('no');
+          ob.children[item.a].classList.add('ok');}
+        fb.textContent='▸ '+item.f; fb.classList.add('show');
+      };
+      ob.appendChild(b);
+    });
+    d.appendChild(ob);d.appendChild(fb);qc.appendChild(d);
+  });
+})();
+</script>
+</body>
+</html>
